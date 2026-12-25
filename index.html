@@ -26,6 +26,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#1d2433,#f3f4f8);--mut:light-dark(#646c7d,#a5acbb);--line:light-dark(#e6e8ee,#2d313c);--pan:light-dark(#f4f5f8,#20242d);--red:light-dark(#d92c45,#d5354d);--rt:light-dark(#cc2039,#ff8b9b);--soft:light-dark(#fde9ec,#3a1d25);--ok:light-dark(#14724a,#7fd9ad);--okp:light-dark(#dcf5e6,#17301f);--bad:light-dark(#c22a1c,#ff9484);--nop:light-dark(#ffe8e1,#3a1f1a);--pl:Lexend,-apple-system,system-ui,sans-serif;--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
 :root[data-lang=en]{--red:light-dark(#1f5fdb,#2f6be0);--rt:light-dark(#1a53c4,#96b8ff);--soft:light-dark(#e6eeff,#1b2742)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-tm=light]{color-scheme:light}:root[data-tm=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{height:100%}body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 var(--pl);overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,textarea,select{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:start;touch-action:manipulation}
@@ -46,6 +47,7 @@ label{display:block;font-weight:600;margin:18px 0 8px}
 .sq{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:color-mix(in oklab,var(--c) 62%,var(--bg));flex:none}.fc{width:44px;height:44px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:color-mix(in oklab,var(--c) 80%,var(--bg));flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>/* tema escolhido, antes de desenhar a tela */try { const t = localStorage.getItem('mowie1t'); if (t) document.documentElement.dataset.tm = t; } catch { }</script>
 </head>
 <body>
 <style>
