@@ -6,6 +6,7 @@
 const LANGS = {};
 {
 const RAW = String.raw`
+### A1
 ## Primeiros passos
 # oi | Oi e tchau | Cumprimentar sem parecer um robô
 - Cześć = Oi / Tchau (informal)
@@ -665,11 +666,13 @@ const SCENES = [
 ];
 
 const LESSONS = [], UNITS = [];
-for (const line of RAW.split('\n')) {
+let lv = '';
+for (const line of (RAW + PL2).split('\n')) {
   const t = line.trim(); if (!t) continue;
   const L = LESSONS[LESSONS.length - 1];
-  if (t.startsWith('## ')) UNITS.push({ t: t.slice(3), l: [] });
-  else if (t.startsWith('# ')) { const [id, ti, s] = t.slice(2).split(' | '); const n = { id, t: ti, s, items: [], dlg: [], tips: [] }; LESSONS.push(n); UNITS[UNITS.length - 1].l.push(n); }
+  if (t.startsWith('### ')) lv = t.slice(4);
+  else if (t.startsWith('## ')) UNITS.push({ t: t.slice(3), l: [], lv });
+  else if (t.startsWith('# ')) { const [id, ti, s, cov] = t.slice(2).split(' | '); const n = { id, t: ti, s, cov, lv, items: [], dlg: [], tips: [] }; LESSONS.push(n); UNITS[UNITS.length - 1].l.push(n); }
   else if (t.startsWith('- ')) { const i = t.indexOf(' = '); L.items.push({ pl: t.slice(2, i), pt: t.slice(i + 3) }); }
   else if (t.startsWith('> ')) { const c = t.indexOf(': '), i = t.indexOf(' = '); L.dlg.push({ w: t.slice(2, c), pl: t.slice(c + 2, i), pt: t.slice(i + 3) }); }
   else if (t.startsWith('! ')) { const [a, b] = t.slice(2).split(' :: '); L.tips.push([a, b]); }
@@ -682,6 +685,6 @@ const PAIRQ = PAIRS.trim().split('\n').map(l => { const [a, b, h] = l.split(' | 
 const SOUNDQ = SOUNDS.trim().split('\n').map(l => l.split(' | '));
 LANGS.pl = {
   LESSONS, UNITS, CASEQ, PAIRQ, SOUNDQ, GUIDE, IMMERSE, SCENES, PRON: null,
-  LN: { nome: 'polonês', Nome: 'Polonês', tts: 'pl-PL', cl: 'pl', re: /^pl/i, letras: 'żłęąśćńó', keys: 'ąćęłńóśźż', teste: 'Dzień dobry, uczę się polskiego.', ola: 'Cześć!', oi: 'Zaczynamy?', oi2: 'Vamos começar? Três respostas e sua semana fica pronta.', win: ['Świetnie!', 'Dobra robota!', 'Do przodu!'], tip: 'Como se usa na Polônia', diario: 'O que veio do Busuu, vídeo ou filme', src: ['Busuu', 'YouTube', 'Filme ou série', 'Podcast', 'Música', 'Conversa', 'Livro', 'Outro'], ex: 'chleb = pão\nNie ma sprawy = sem problema', niveis: [[0, 'Do zero'], [5, 'Já sei cumprimentar e contar'], [10, 'Já me viro no dia a dia']], gram: 'Finais das palavras', casos: ['Finais', 'Kawa ou kawę?', '–ę'], sons: ['Sons parecidos', 'Diferencie sz, si, cz, ć', 'sz ś'], aluno: 'brasileiros que vão morar e trabalhar na Polônia', ordem: 'O polonês aceita outras ordens, mas esta é a mais natural aqui.', grafia: ' Atenção aos sinais da grafia polonesa.' }
+  LN: { nome: 'polonês', Nome: 'Polonês', tts: 'pl-PL', cl: 'pl', re: /^pl/i, letras: 'żłęąśćńó', keys: 'ąćęłńóśźż', teste: 'Dzień dobry, uczę się polskiego.', ola: 'Cześć!', oi: 'Zaczynamy?', oi2: 'Vamos começar? Três respostas e sua semana fica pronta.', win: ['Świetnie!', 'Dobra robota!', 'Do przodu!'], tip: 'Como se usa na Polônia', diario: 'O que veio do Busuu, vídeo ou filme', src: ['Busuu', 'YouTube', 'Filme ou série', 'Podcast', 'Música', 'Conversa', 'Livro', 'Outro'], ex: 'chleb = pão\nNie ma sprawy = sem problema', niveis: [[0, 'Do zero'], [5, 'Já sei cumprimentar e contar'], [10, 'Já me viro no dia a dia'], [30, 'Já tenho o A1'], [60, 'Já tenho o A2']], gram: 'Finais das palavras', casos: ['Finais', 'Kawa ou kawę?', '–ę'], sons: ['Sons parecidos', 'Diferencie sz, si, cz, ć', 'sz ś'], aluno: 'brasileiros que vão morar e trabalhar na Polônia', ordem: 'O polonês aceita outras ordens, mas esta é a mais natural aqui.', grafia: ' Atenção aos sinais da grafia polonesa.' }
 };
 }

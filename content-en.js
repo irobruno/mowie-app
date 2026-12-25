@@ -5,6 +5,7 @@
    n negativa, q pergunta, a afirmativa, f corrigir, t traduzir: enunciado => resposta // outra resposta */
 {
 const RAW = String.raw`
+### A1
 ## Unidade 1. O verbo to be
 # en1 | To be: ser e estar | I am, you are, he is
 p Em português temos dois verbos, ser e estar. Em inglês é um só: to be. I am tired é "estou cansado" e I am Brazilian é "sou brasileiro".
@@ -1289,10 +1290,12 @@ const SCENES = [
 
 const LESSONS = [], UNITS = [], PRON = new Map(), CASEQ = [];
 const split = (s, k) => { const i = s.indexOf(k); return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + k.length)]; };
-for (const line of RAW.split('\n')) {
+const cutA2 = RAW.indexOf('## Unidade 4.'); let lv = '';
+for (const line of (RAW.slice(0, cutA2) + EN_A1 + '### A2\n' + RAW.slice(cutA2) + EN_A2 + EN_B1).split('\n')) {
   const t = line.trim(); if (!t) continue; const L = LESSONS[LESSONS.length - 1], k = t[0], r = t.slice(2);
-  if (t.startsWith('## ')) UNITS.push({ t: t.slice(3), l: [] });
-  else if (k === '#') { const [id, ti, s] = r.split(' | '), n = { id, t: ti, s, items: [], dlg: [], tips: [], page: [], ex: [], gaps: [], wr: [], no: LESSONS.length + 1 }; LESSONS.push(n); UNITS[UNITS.length - 1].l.push(n); }
+  if (t.startsWith('### ')) lv = t.slice(4);
+  else if (t.startsWith('## ')) UNITS.push({ t: t.slice(3).replace(/^Unidade \d+\. /, ''), l: [], lv });
+  else if (k === '#') { const [id, ti, s, cov] = r.split(' | '), n = { id, t: ti, s, cov, lv, items: [], dlg: [], tips: [], page: [], ex: [], gaps: [], wr: [], no: 1 + LESSONS.filter(x => x.lv === lv).length }; LESSONS.push(n); UNITS[UNITS.length - 1].l.push(n); }
   else if (k === '-') { const [a, pr] = split(r, ' ~ '), [pl, pt] = split(a, ' = '); L.items.push({ pl, pt }); if (pr) PRON.set(pl.toLowerCase(), pr); }
   else if (k === '>') { const [w, x] = split(r, ': '), [pl, pt] = split(x, ' = '); L.dlg.push({ w, pl, pt }); }
   else if (k === 'p' || k === 'w') L.page.push({ k, t: r });
@@ -1305,6 +1308,6 @@ LANGS.en = {
   LESSONS, UNITS, CASEQ, GUIDE, IMMERSE, SCENES, PRON,
   PAIRQ: PAIRS.trim().split('\n').map(l => { const [a, b, h] = l.split(' | '); return { a: a.split('='), b: b.split('='), h }; }),
   SOUNDQ: SOUNDS.trim().split('\n').map(l => l.split(' | ')),
-  LN: { nome: 'inglês', Nome: 'Inglês', tts: 'en-US', cl: 'en', re: /^en[-_]?US|^en/i, letras: '&?gaRyw!', keys: '', teste: 'Hello! I\'m learning English.', ola: 'Hello!', oi: 'Let\'s start!', oi2: 'Vamos começar? Duas respostas e sua semana fica pronta.', win: ['Excellent!', 'Good job!', 'Keep going!'], tip: 'Dica da aula', diario: 'O que veio de filme, série ou música', src: ['Filme ou série', 'Música', 'YouTube', 'Jogo', 'Conversa', 'Livro', 'Outro'], ex: 'grow up = crescer\nNo way! = De jeito nenhum!', niveis: [[0, 'Do começo, com base firme'], [6, 'Já domino o verbo to be'], [12, 'Já domino o simple present']], gram: 'Gramática', casos: ['Regras', 'Do ou does? Is ou are?', 'do?'], sons: ['Sons parecidos', 'Ship ou sheep?', 'th'], pares: '', aluno: 'brasileiros que já conhecem palavras soltas, mas precisam organizar a gramática desde a base', ordem: 'Em inglês a ordem é fixa: pessoa, verbo e complemento.', grafia: '' }
+  LN: { nome: 'inglês', Nome: 'Inglês', tts: 'en-US', cl: 'en', re: /^en[-_]?US|^en/i, letras: '&?gaRyw!', keys: '', teste: 'Hello! I\'m learning English.', ola: 'Hello!', oi: 'Let\'s start!', oi2: 'Vamos começar? Duas respostas e sua semana fica pronta.', win: ['Excellent!', 'Good job!', 'Keep going!'], tip: 'Dica da aula', diario: 'O que veio de filme, série ou música', src: ['Filme ou série', 'Música', 'YouTube', 'Jogo', 'Conversa', 'Livro', 'Outro'], ex: 'grow up = crescer\nNo way! = De jeito nenhum!', niveis: [[0, 'Do começo, com base firme'], [6, 'Já domino o verbo to be'], [12, 'Já domino o simple present'], [30, 'Já tenho o A1'], [60, 'Já tenho o A2']], gram: 'Gramática', casos: ['Regras', 'Do ou does? Is ou are?', 'do?'], sons: ['Sons parecidos', 'Ship ou sheep?', 'th'], pares: '', aluno: 'brasileiros que já conhecem palavras soltas, mas precisam organizar a gramática desde a base', ordem: 'Em inglês a ordem é fixa: pessoa, verbo e complemento.', grafia: '' }
 };
 }

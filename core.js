@@ -102,27 +102,37 @@ const dueCards = () => { const t = dn(), cs = cards(), old = cs.filter(c => c.S 
 const aiL = () => all('ai').map(([id, l]) => ({ id, ai: 1, ...l })).sort((a, b) => b.id.localeCompare(a.id));
 const isDone = id => !!get('core', 'l:' + id);
 const lesson = id => LESSONS.find(l => l.id === id) || aiL().find(l => l.id === id);
-const nextLesson = () => LESSONS.slice(cfg().start).find(l => !isDone(l.id)) || LESSONS.find(l => !isDone(l.id));
+const LEVELS = ['A1', 'A2', 'B1'];
+const autoNext = () => LESSONS.slice(cfg().start).find(l => !isDone(l.id)) || LESSONS.find(l => !isDone(l.id));
+const LV = () => get('core', 'lv') || autoNext()?.lv || 'B1';
+const nextLesson = () => { const a = autoNext(), v = LV(); return a?.lv === v ? a : LESSONS.find(l => l.lv === v && !isDone(l.id)) || a; };
+/* o que apareceu há pouco nos jogos vai para o fim da fila */
+const seenW = k => { const s = get('core', 'seen') || [], i = s.lastIndexOf(k); return i < 0 ? 1 : s.length - i <= 60 ? .01 : .15; };
+const saw = ks => put('core', 'seen', [...(get('core', 'seen') || []).filter(k => !ks.includes(k)), ...ks].slice(-240));
+/* próximas lições do nível, para os jogos trazerem coisa nova */
+const ahead = n => { const v = LV(), i = Math.max(0, LESSONS.indexOf(nextLesson())); return [...LESSONS.slice(i).filter(l => l.lv === v && !isDone(l.id)), ...LESSONS.filter(l => l.lv === v)].slice(0, n); };
 const wordsOf = s => s.toLowerCase().match(/[\p{L}'’]+/gu) || [];
 const stem = w => w.slice(0, Math.max(3, w.length - 2));
 const freshDays = 10;
 const recent = () => cards().filter(c => c.dia && dn() - c.dia <= freshDays);
 const weight = c => 1 + (c.dia && dn() - c.dia <= freshDays ? 4 : 0) + 2 * Math.min(c.err || 0, 4) + (c.S ? 4 * (1 - recall(c)) : 2);
 const wpick = (a, n, w) => a.map(x => [Math.random() ** (1 / w(x)), x]).sort((p, q) => q[0] - p[0]).slice(0, n).map(x => x[1]);
-function pool(n, f = () => true) {
-  const own = cards().filter(f), r = wpick(own, n, weight);
-  if (r.length < n) { const h = new Set(r.map(c => c.id)), L = nextLesson() || LESSONS[0], extra = [L, ...LESSONS].flatMap(l => l.items).map(i => ({ id: cid(i.pl), ...i })).filter(i => f(i) && !h.has(i.id) && h.add(i.id)); r.push(...extra.slice(0, n - r.length)); }
-  return shuf(r);
+function pool(n, f = () => true, fresh = .4) {
+  const own = cards().filter(f), w = c => weight(c) * seenW(c.id), good = own.filter(c => seenW(c.id) === 1 || c.S && c.due <= dn());
+  const r = wpick(own, Math.min(Math.ceil(n * (1 - fresh)), Math.max(good.length, Math.ceil(n * .2))), w), h = new Set(r.map(c => c.id));
+  for (const k of [5, 12, 40, 200]) { const x = [...new Map(ahead(k).flatMap(l => l.items).map(i => [cid(i.pl), { id: cid(i.pl), ...i }])).values()].filter(i => f(i) && !h.has(i.id) && !card(i.id) && seenW(i.id) === 1); for (const y of shuf(x)) if (r.length < n) { h.add(y.id); r.push(y); } if (r.length >= n) break; }
+  if (r.length < n) for (const y of wpick([...own, ...LESSONS.flatMap(l => l.items).map(i => ({ id: cid(i.pl), ...i })).filter(f)], n * 4, c => seenW(c.id))) if (r.length < n && !h.has(y.id)) { h.add(y.id); r.push(y); }
+  saw(r.map(c => c.id)); return shuf(r);
 }
 function sentences(n, min = 3, max = 8) {
-  const done = [...LESSONS, ...aiL()].filter(l => isDone(l.id)), base = done.length ? done : [nextLesson() || LESSONS[0]];
+  const base = [...new Set([...[...LESSONS, ...aiL()].filter(l => isDone(l.id)), ...ahead(5)])];
   const st = recent().flatMap(c => wordsOf(c.pl)).filter(w => w.length > 3).map(stem), hits = s => st.some(k => wordsOf(s).some(w => w.startsWith(k)));
   const m = new Map(), add = (x, w) => { const k = wordsOf(x.pl).length; if (k >= min && k <= max && !/\.\.\./.test(x.pl) && !m.has(cid(x.pl))) m.set(cid(x.pl), { pl: x.pl, pt: x.pt, w }); };
   for (const c of cards()) add(c, weight(c) + 1);
   for (const l of base) for (const x of [...l.dlg, ...l.items, ...(l.ex || [])]) add(x, hits(x.pl) ? 5 : 2);
   for (const l of LESSONS) for (const x of l.dlg) if (hits(x.pl)) add(x, 3);
-  if (m.size < n) for (const l of LESSONS) { for (const x of l.dlg) add(x, .1); if (m.size > n * 2) break; }
-  return wpick([...m.values()], n, x => x.w);
+  if ([...m.keys()].filter(k => seenW('s' + k) === 1).length < n * 2) for (const l of [...ahead(40), ...LESSONS]) { for (const x of l.dlg) add(x, .1); if (m.size > n * 12) break; }
+  const o = wpick([...m.values()], n, x => x.w * seenW('s' + cid(x.pl))); saw(o.map(x => 's' + cid(x.pl))); return o;
 }
 
 /* ---------- comparação de respostas ---------- */
