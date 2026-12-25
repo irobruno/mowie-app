@@ -1,0 +1,7 @@
+# Mówię
+
+App (PWA) pessoal para aprender polonês do dia a dia: lições, cartões com repetição espaçada, jogos, agenda e diário.
+
+- Publicado pelo GitHub Pages a partir da branch `main`.
+- Instalar no iPhone: abrir o link no Safari → Compartilhar → **Adicionar à Tela de Início**.
+- O progresso fica só no aparelho (Progresso → Ajustes → Copiar backup).
