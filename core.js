@@ -8,13 +8,13 @@ const addD = (s, n) => new Date((dn(s) + n) * 864e5).toISOString().slice(0, 10);
 const wd = s => (dn(s) + 4) % 7; // 0 = domingo
 
 /* ---------- idioma ativo: conteúdo e progresso separados ---------- */
-let LG = 'pl', LESSONS, UNITS, CASEQ, PAIRQ, SOUNDQ, GUIDE, IMMERSE, SCENES, PRON, LN, DICT;
+let LG = 'pl', LESSONS, UNITS, CASEQ, PAIRQ, SOUNDQ, GUIDE, IMMERSE, SCENES, PRON, LN, DICT, PIL;
 /* ---------- registros: DB[balde][chave] = {u: quando mudou, v: valor} ou {u, x: 1} se apagado ---------- */
 const KEY = 'mowie1';
 const lsKey = l => l === 'pl' ? KEY : KEY + l, DBS = {}; let DB;
 for (const l of Object.keys(LANGS)) { DBS[l] = {}; try { DBS[l] = JSON.parse(localStorage.getItem(lsKey(l))) || {}; } catch { } }
 function setLang(l) {
-  LG = LANGS[l] ? l : 'pl'; DB = DBS[LG]; ({ LESSONS, UNITS, CASEQ, PAIRQ, SOUNDQ, GUIDE, IMMERSE, SCENES, PRON, LN } = LANGS[LG]);
+  LG = LANGS[l] ? l : 'pl'; DB = DBS[LG]; ({ LESSONS, UNITS, CASEQ, PAIRQ, SOUNDQ, GUIDE, IMMERSE, SCENES, PRON, LN, PIL = [] } = LANGS[LG]);
   DICT = new Map(); for (const x of LESSONS) for (const i of x.items) if (!DICT.has(cid(i.pl))) DICT.set(cid(i.pl), i.pt);
   try { localStorage.setItem(KEY + 'l', LG); } catch { }
 }
@@ -103,6 +103,9 @@ const aiL = () => all('ai').map(([id, l]) => ({ id, ai: 1, ...l })).sort((a, b) 
 const isDone = id => !!get('core', 'l:' + id);
 const lesson = id => LESSONS.find(l => l.id === id) || aiL().find(l => l.id === id);
 const LEVELS = ['A1', 'A2', 'B1'];
+/* pilares: melhor nota do teste final e parte onde parou */
+const pilOf = id => PIL.find(p => p.id === id), pilNota = id => get('core', 'p:' + id), pilPos = id => get('core', 'pp:' + id) || 0, pilOk = id => pilNota(id) >= 70;
+const pilNext = () => PIL.find(p => !pilOk(p.id)), pilTab = () => PIL.length > 0 && (get('core', 'pv') ?? 1) === 1;
 const autoNext = () => LESSONS.slice(cfg().start).find(l => !isDone(l.id)) || LESSONS.find(l => !isDone(l.id));
 const LV = () => get('core', 'lv') || autoNext()?.lv || 'B1';
 const nextLesson = () => { const a = autoNext(), v = LV(); return a?.lv === v ? a : LESSONS.find(l => l.lv === v && !isDone(l.id)) || a; };

@@ -63,8 +63,8 @@ const UOF = new Map(Object.values(LANGS).flatMap(x => x.UNITS.flatMap((u, i) => 
 const unitOf = id => UOF.get(id) ?? 5;
 function cover(l, c = '') {
   const [s, p, a, b] = (COVER[l.id] || l.cov?.replace(/;/g, '|') || 'sala|Robot|Sparkles|Open book').split('|');
-  return `<span class="cov ${c}" style="--c:${TINT[unitOf(l.id) % 6]}"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${SCN[s]}<rect class="g" y="118" width="300" height="32"/></svg>${im(a, 96, 'o1')}${im(p, 160, 'p')}${im(b, 96, 'o2')}</span>`;
+  return `<span class="cov ${c}" style="--c:${TINT[(l.ci ?? unitOf(l.id)) % 6]}"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${SCN[s]}<rect class="g" y="118" width="300" height="32"/></svg>${im(a, 96, 'o1')}${im(p, 160, 'p')}${im(b, 96, 'o2')}</span>`;
 }
 const face = (n, i = 0) => `<span class="fc" style="--c:${TINT[n === 'Eu' ? 1 : (n.length + i) % 6]}">${im(FACE[n] || ['Woman:M', 'Man:L', 'Woman blonde hair:L', 'Man beard:MD'][n.length % 4], 40)}</span>`;
 const pic = x => WART.get(cid(x.pl));
-const ALLART = () => [...new Set([...Object.values(COVER).flatMap(v => v.split('|').slice(1)), ...Object.values(LANGS).flatMap(x => x.LESSONS.flatMap(l => l.cov ? l.cov.split(';').slice(1) : [])), 'Robot', 'Sparkles', 'Woman:M', 'Man:L', 'Woman blonde hair:L', 'Man beard:MD', ...Object.values(FACE), ...Object.values(GAMEART), ...Object.values(UI), ...Object.values(CHATART).flat(), ...WART.values()])];
+const ALLART = () => [...new Set([...Object.values(COVER).flatMap(v => v.split('|').slice(1)), ...Object.values(LANGS).flatMap(x => [...x.LESSONS, ...x.PIL || []].flatMap(l => l.cov ? l.cov.split(';').slice(1) : [])), 'Robot', 'Sparkles', 'Woman:M', 'Man:L', 'Woman blonde hair:L', 'Man beard:MD', ...Object.values(FACE), ...Object.values(GAMEART), ...Object.values(UI), ...Object.values(CHATART).flat(), ...WART.values()])];
