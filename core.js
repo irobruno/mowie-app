@@ -7,23 +7,33 @@ const dn = (s = iso()) => { const [y, m, d] = s.split('-').map(Number); return D
 const addD = (s, n) => new Date((dn(s) + n) * 864e5).toISOString().slice(0, 10); // conta em UTC sobre a data local
 const wd = s => (dn(s) + 4) % 7; // 0 = domingo
 
+/* ---------- idioma ativo: conteúdo e progresso separados ---------- */
+let LG = 'pl', LESSONS, UNITS, CASEQ, PAIRQ, SOUNDQ, GUIDE, IMMERSE, SCENES, PRON, LN, DICT;
 /* ---------- registros: DB[balde][chave] = {u: quando mudou, v: valor} ou {u, x: 1} se apagado ---------- */
 const KEY = 'mowie1';
-let DB = {}; try { DB = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { }
+const lsKey = l => l === 'pl' ? KEY : KEY + l, DBS = {}; let DB;
+for (const l of Object.keys(LANGS)) { DBS[l] = {}; try { DBS[l] = JSON.parse(localStorage.getItem(lsKey(l))) || {}; } catch { } }
+function setLang(l) {
+  LG = LANGS[l] ? l : 'pl'; DB = DBS[LG]; ({ LESSONS, UNITS, CASEQ, PAIRQ, SOUNDQ, GUIDE, IMMERSE, SCENES, PRON, LN } = LANGS[LG]);
+  DICT = new Map(); for (const x of LESSONS) for (const i of x.items) if (!DICT.has(cid(i.pl))) DICT.set(cid(i.pl), i.pt);
+  try { localStorage.setItem(KEY + 'l', LG); } catch { }
+}
 let cloud = null, onSync = () => { }, lsT; const dirty = new Set(), busy = new Set();
-const flushLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch { } };
+const flushLocal = () => { for (const l in DBS) try { localStorage.setItem(lsKey(l), JSON.stringify(DBS[l])); } catch { } };
 addEventListener('pagehide', flushLocal);
-const touch = b => { dirty.add(b); clearTimeout(lsT); lsT = setTimeout(() => { flushLocal(); push(); }, 400); };
+/* no banco da conta, os baldes do inglês levam o prefixo en- */
+const full = (b, l = LG) => l === 'pl' ? b : l + '-' + b, part = f => { const m = f.match(/^(\w\w)-(.+)$/); return m && LANGS[m[1]] ? [m[1], m[2]] : ['pl', f]; };
+const touch = b => { dirty.add(full(b)); clearTimeout(lsT); lsT = setTimeout(() => { flushLocal(); push(); }, 400); };
 const put = (b, k, v) => { (DB[b] ||= {})[k] = { u: Date.now(), v }; touch(b); return v; };
 const del = (b, k) => { if (DB[b]?.[k]) { DB[b][k] = { u: Date.now(), x: 1 }; touch(b); } };
 const get = (b, k) => DB[b]?.[k]?.v;
 const all = b => Object.entries(DB[b] || {}).filter(([, r]) => !r.x).map(([k, r]) => [k, r.v]);
-const merge = (b, remote) => { const L = DB[b] ||= {}; let ch = false, ahead = false; for (const k in remote) if (!L[k] || remote[k].u > L[k].u) { L[k] = structuredClone(remote[k]); ch = true; } for (const k in L) if (!remote[k] || L[k].u > remote[k].u) ahead = true; if (ahead) dirty.add(b); return ch; };
+const merge = (f, remote) => { const [l, b] = part(f), L = DBS[l][b] ||= {}; let ch = false, ahead = false; for (const k in remote) if (!L[k] || remote[k].u > L[k].u) { L[k] = structuredClone(remote[k]); ch = true; } for (const k in L) if (!remote[k] || L[k].u > remote[k].u) ahead = true; if (ahead) dirty.add(f); return ch; };
 async function push() {
   if (!cloud) return;
   for (const b of [...dirty]) {
     if (busy.has(b)) continue; dirty.delete(b); busy.add(b);
-    try { await cloud.doc(b).set({ b, j: JSON.stringify(DB[b]) }); } catch { dirty.add(b); } finally { busy.delete(b); }
+    try { await cloud.doc(b).set({ b, j: JSON.stringify(DBS[part(b)[0]][part(b)[1]]) }); } catch { dirty.add(b); } finally { busy.delete(b); }
   }
 }
 setInterval(push, 20000);
@@ -36,7 +46,7 @@ async function initCloud() {
     if (s.metadata?.fromCache) return;
     let ch = false; const seen = new Set();
     for (const d of s.docs) { const b = d.data().b; if (!b) continue; seen.add(b); try { ch = merge(b, JSON.parse(d.data().j)) || ch; } catch { } }
-    for (const b in DB) if (!seen.has(b)) dirty.add(b);
+    for (const l in DBS) for (const b in DBS[l]) if (!seen.has(full(b, l))) dirty.add(full(b, l));
     cloud ||= { doc: b => db.doc(base + '/' + b) };
     if (ch) { flushLocal(); onSync(); } push();
   }, () => { });
@@ -51,12 +61,12 @@ const day = d => ({ min: 0, rv: 0, nw: 0, sk: {}, ck: {}, st: {}, ...get(mb(d), 
 const upDay = (f, d = iso()) => { const o = structuredClone(day(d)); f(o); put(mb(d), 'd:' + d, o); };
 const entries = () => Object.keys(DB).filter(b => /^d\d/.test(b)).flatMap(b => all(b).filter(([k]) => k[0] === 'e').map(([k, v]) => ({ k, b, ...v }))).sort((a, b) => b.d.localeCompare(a.d) || b.k.localeCompare(a.k));
 const streak = () => { let d = iso(), n = 0; const on = x => day(x).min >= 1; if (!on(d)) d = addD(d, -1); while (on(d)) { n++; d = addD(d, -1); } return n; };
-const LAB = { mem: 'Memória', ouv: 'Ouvido', esc: 'Escrita', fra: 'Frases', cas: 'Finais das palavras', con: 'Conversa', fal: 'Fala' };
+const LAB = { mem: 'Memória', ouv: 'Ouvido', esc: 'Escrita', fra: 'Frases', cas: 'Gramática', con: 'Conversa', fal: 'Fala' };
 const skill = (k, ok) => upDay(o => { const s = o.sk[k] ||= [0, 0]; s[1]++; if (ok) s[0]++; });
 const skills = (n = 14) => { const r = {}; for (const k in LAB) r[k] = [0, 0]; for (let i = 0; i < n; i++) { const s = day(addD(iso(), -i)).sk; for (const k in s) if (r[k]) { r[k][0] += s[k][0]; r[k][1] += s[k][1]; } } return r; };
 
 /* ---------- cartões ---------- */
-const cid = pl => pl.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!…]+$/, '');
+const cid = pl => pl.trim().toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ').replace(/[.!…]+$/, '');
 const bk = id => { let h = 0; for (const c of id) h = (h * 31 + c.codePointAt(0)) >>> 0; return 'c' + h % 8; };
 const card = id => get(bk(id), id);
 const setCard = (id, c) => put(bk(id), id, c);
@@ -93,8 +103,7 @@ const aiL = () => all('ai').map(([id, l]) => ({ id, ai: 1, ...l })).sort((a, b) 
 const isDone = id => !!get('core', 'l:' + id);
 const lesson = id => LESSONS.find(l => l.id === id) || aiL().find(l => l.id === id);
 const nextLesson = () => LESSONS.slice(cfg().start).find(l => !isDone(l.id)) || LESSONS.find(l => !isDone(l.id));
-const DICT = new Map(); for (const l of LESSONS) for (const i of l.items) if (!DICT.has(cid(i.pl))) DICT.set(cid(i.pl), i.pt);
-const wordsOf = s => s.toLowerCase().match(/\p{L}+/gu) || [];
+const wordsOf = s => s.toLowerCase().match(/[\p{L}'’]+/gu) || [];
 const stem = w => w.slice(0, Math.max(3, w.length - 2));
 const freshDays = 10;
 const recent = () => cards().filter(c => c.dia && dn() - c.dia <= freshDays);
@@ -110,20 +119,23 @@ function sentences(n, min = 3, max = 8) {
   const st = recent().flatMap(c => wordsOf(c.pl)).filter(w => w.length > 3).map(stem), hits = s => st.some(k => wordsOf(s).some(w => w.startsWith(k)));
   const m = new Map(), add = (x, w) => { const k = wordsOf(x.pl).length; if (k >= min && k <= max && !/\.\.\./.test(x.pl) && !m.has(cid(x.pl))) m.set(cid(x.pl), { pl: x.pl, pt: x.pt, w }); };
   for (const c of cards()) add(c, weight(c) + 1);
-  for (const l of base) for (const x of [...l.dlg, ...l.items]) add(x, hits(x.pl) ? 5 : 2);
+  for (const l of base) for (const x of [...l.dlg, ...l.items, ...(l.ex || [])]) add(x, hits(x.pl) ? 5 : 2);
   for (const l of LESSONS) for (const x of l.dlg) if (hits(x.pl)) add(x, 3);
   if (m.size < n) for (const l of LESSONS) { for (const x of l.dlg) add(x, .1); if (m.size > n * 2) break; }
   return wpick([...m.values()], n, x => x.w);
 }
 
 /* ---------- comparação de respostas ---------- */
-const norm = s => (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).join(' ');
+/* em inglês, forma cheia e abreviada valem o mesmo: I'm = I am, don't = do not */
+const expand = s => s.toLowerCase().replace(/[’`´]/g, "'").replace(/\bcan'?t\b|\bcannot\b/g, 'can not').replace(/\bwon't\b/g, 'will not').replace(/\b(do|does|did|is|are|was|were|have|has|had|could|should|would|must)n'?t\b/g, '$1 not').replace(/\bim\b|\bi'm\b/g, 'i am').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will').replace(/'ve\b/g, ' have').replace(/'d\b/g, ' would').replace(/'s\b/g, ' is').replace(/\bok\b/g, 'okay');
+const norm = s => ((LG === 'en' ? expand(s) : s.toLowerCase()).match(/[\p{L}\p{N}]+/gu) || []).join(' ');
 const flat = s => norm(s).replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function lev(a, b) { let p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = q; } return p[b.length]; }
-const judge = (a, b) => { const x = norm(a), y = norm(b); if (!x) return 0; if (x === y) return 3; if (flat(a) === flat(b)) return 2; return y.length >= 6 && lev(flat(a), flat(b)) <= 1 ? 1 : 0; };
+const judge = (a, b) => { const x = norm(a), y = norm(b); if (!x) return 0; if (x === y) return 3; if (flat(a) === flat(b)) return 2; if (LG === 'en' && (/ /.test(y) || x + 's' === y || y + 's' === x)) return 0; return y.length >= 6 && lev(flat(a), flat(b)) <= 1 ? 1 : 0; };
 
 /* ---------- pronúncia aproximada para brasileiros ---------- */
 function toBR(txt) {
+  if (LG !== 'pl') return PRON?.get(cid(txt)) || '';
   const V = 'aeiouyóąę', dev = { b: 'p', d: 't', g: 'k', v: 'f', z: 's', j: 'ch', dj: 'tch', dz: 'ts' }, vl = ['p', 't', 'k', 'f', 's', 'ch', 'tch', 'ts', 'rr'];
   const one = w => {
     const P = []; let i = 0; const C = (s, g) => P.push({ s, g }), Vw = s => P.push({ s, v: 1 });
@@ -148,13 +160,13 @@ function toBR(txt) {
 
 /* ---------- voz ---------- */
 let TTS = null, playing = 0; const SS = self.speechSynthesis;
-const plVoice = () => { const v = SS?.getVoices().filter(x => /^pl/i.test(x.lang)) || []; return v.find(x => /premium|enhanced|siri/i.test(x.name)) || v[0]; };
+const plVoice = () => { const v = SS?.getVoices().filter(x => LN.re.test(x.lang)) || []; v.sort((a, b) => (b.lang.replace('_', '-') === LN.tts) - (a.lang.replace('_', '-') === LN.tts)); return v.find(x => /premium|enhanced|siri/i.test(x.name)) || v[0]; };
 try { SS?.getVoices(); } catch { }
 const stopVoice = () => { playing++; try { SS?.cancel(); } catch { } try { TTS?.stop(); } catch { } };
-const viaClaude = async (t, r) => { try { await TTS.speak(t, { language: 'pl', rate: clamp(r, .7, 1.5) }); return true; } catch { return false; } };
+const viaClaude = async (t, r) => { try { await TTS.speak(t, { language: LN.cl, rate: clamp(r, .7, 1.5) }); return true; } catch { return false; } };
 function viaPhone(t, r) {
   return new Promise(res => {
-    if (!SS) return res(false); const u = new SpeechSynthesisUtterance(t), v = plVoice(); u.lang = 'pl-PL'; if (v) u.voice = v; u.rate = r; let st = false;
+    if (!SS) return res(false); const u = new SpeechSynthesisUtterance(t), v = plVoice(); u.lang = LN.tts; if (v) u.voice = v; u.rate = r; let st = false;
     u.onstart = () => { st = true; }; u.onend = () => res(true); u.onerror = () => res(st); speak.u = u; SS.speak(u);
     setTimeout(() => { if (!st) { SS.cancel(); res(false); } }, 2500); setTimeout(() => res(st), 12000);
   });
@@ -166,3 +178,5 @@ async function speak(text, slow) {
   if (!ok && TTS && !claudeFirst) ok = await viaClaude(t, r); else if (!ok && claudeFirst) ok = await viaPhone(t, r);
   if (!ok && me === playing) speak.fail?.(); return ok && me === playing;
 }
+
+{ let l = 'pl'; try { l = localStorage.getItem(KEY + 'l') || 'pl'; } catch { } setLang(l); }

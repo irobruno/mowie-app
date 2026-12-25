@@ -3,6 +3,8 @@
    - polonês = português              item que vira cartão
    > quem: polonês = português        fala do diálogo ("Eu" é o aluno)
    ! título :: explicação             nota de uso real                                  */
+const LANGS = {};
+{
 const RAW = String.raw`
 ## Primeiros passos
 # oi | Oi e tchau | Cumprimentar sem parecer um robô
@@ -678,3 +680,8 @@ const CASEQ = CASES.trim().split('\n').map(l => {
 });
 const PAIRQ = PAIRS.trim().split('\n').map(l => { const [a, b, h] = l.split(' | '); return { a: a.split('='), b: b.split('='), h }; });
 const SOUNDQ = SOUNDS.trim().split('\n').map(l => l.split(' | '));
+LANGS.pl = {
+  LESSONS, UNITS, CASEQ, PAIRQ, SOUNDQ, GUIDE, IMMERSE, SCENES, PRON: null,
+  LN: { nome: 'polonês', Nome: 'Polonês', tts: 'pl-PL', cl: 'pl', re: /^pl/i, letras: 'żłęąśćńó', keys: 'ąćęłńóśźż', teste: 'Dzień dobry, uczę się polskiego.', oi: 'Zaczynamy?', oi2: 'Vamos começar? Três respostas e sua semana fica pronta.', win: ['Świetnie!', 'Dobra robota!', 'Do przodu!'], tip: 'Como se usa na Polônia', diario: 'O que veio do Busuu, vídeo ou filme', src: ['Busuu', 'YouTube', 'Filme ou série', 'Podcast', 'Música', 'Conversa', 'Livro', 'Outro'], ex: 'chleb = pão\nNie ma sprawy = sem problema', niveis: [[0, 'Do zero'], [5, 'Já sei cumprimentar e contar'], [10, 'Já me viro no dia a dia']], gram: 'Finais das palavras', casos: ['Finais', 'Kawa ou kawę?', '–ę'], sons: ['Sons parecidos', 'Diferencie sz, si, cz, ć', 'sz ś'], aluno: 'brasileiros que vão morar e trabalhar na Polônia', ordem: 'O polonês aceita outras ordens, mas esta é a mais natural aqui.', grafia: ' Atenção aos sinais da grafia polonesa.' }
+};
+}
